@@ -1,0 +1,14 @@
+metric,value
+total,5
+verified,2
+rejected_leads,1
+possible_duplicates,1
+errors,0
+warnings,0
+status:Probable,1
+status:Rejected,1
+status:Unverified,1
+status:Verified,2
+confidence:high,2
+confidence:low,2
+confidence:medium,1

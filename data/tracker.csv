@@ -1,0 +1,6 @@
+posting_id,company,role_title,posting_url,team_from_jd,contact_name,contact_role,contact_type,source_1,source_2,source_3,date_checked,confidence,status,notes
+FIC-001,Acme Robotics Inc,Senior Backend Engineer,https://acme-robotics.example.com/careers/101,Platform,Jane Q. Doe,Director of Engineering,hiring_manager,https://acme-robotics.example.com/team,https://blog.example.org/acme-platform-launch,,2026-01-10,high,Verified,FICTIONAL SAMPLE
+FIC-002,Acme Robotics Inc,Senior Backend Engineer,https://acme-robotics.example.com/careers/101,Platform,"Doe, Jane",Director of Engineering,hiring_manager,https://conf.example.net/speakers/jdoe,,,2026-01-11,low,Unverified,FICTIONAL SAMPLE: duplicate spelling of FIC-001
+FIC-003,Northwind Labs,Data Analyst,https://northwind.example.com/jobs/7,Analytics,Sam Rivera,Talent Acquisition Partner,recruiter,https://northwind.example.com/jobs/7,https://press.example.org/northwind-hires,,2026-01-12,high,Verified,FICTIONAL SAMPLE
+FIC-004,Globex Corp,Product Manager,https://globex.example.com/careers/55,Growth,Alex Kim,VP Marketing,leader,https://globex.example.com/leadership,,,2026-01-13,medium,Probable,FICTIONAL SAMPLE
+FIC-005,Initech,ML Engineer,https://initech.example.com/jobs/9,Applied ML,Pat Morgan,Head of Sales,leader,https://initech.example.com/about,,,2026-01-14,low,Rejected,FICTIONAL SAMPLE: wrong function and team
