@@ -1,35 +1,222 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Hiring Contact Mapper</title>
+<meta name="description" content="Identify hiring managers, recruiters and leaders behind tech job postings from public information, and verify every lead across sources.">
 <style>
-:root{--bg:#fff;--fg:#1a1a1a;--mut:#666;--bd:#ddd;--ac:#2255cc}
-@media(prefers-color-scheme:dark){:root{--bg:#111;--fg:#eee;--mut:#999;--bd:#333;--ac:#7aa2ff}}
-body{margin:0;padding:16px;font:15px/1.5 system-ui,sans-serif;background:var(--bg);color:var(--fg);max-width:960px;margin-inline:auto}
-h1{font-size:1.4rem}h2{font-size:1.1rem;margin-top:2rem}
-.cards{display:flex;gap:8px;flex-wrap:wrap}.card{border:1px solid var(--bd);padding:8px 12px;border-radius:6px}
-.card b{display:block;font-size:1.3rem}
-table{border-collapse:collapse;width:100%;display:block;overflow-x:auto}td,th{border:1px solid var(--bd);padding:4px 8px;text-align:left;font-size:13px}
-textarea,input{width:100%;box-sizing:border-box;background:var(--bg);color:var(--fg);border:1px solid var(--bd);padding:6px;font:inherit}
-button{background:var(--ac);color:#fff;border:0;padding:8px 14px;border-radius:6px;margin-top:8px;cursor:pointer}
-code{word-break:break-all}.note{color:var(--mut);font-size:13px}
-</style></head><body>
-<h1>Hiring Contact Mapper</h1>
-<p class="note">Demo with fictional sample data. Queries are generated for you to run by hand; nothing is searched or scraped. Public information only.</p>
-<h2>Tracker summary</h2><div class="cards" id="cards"></div><div id="issues" class="note"></div>
-<h2>Tracker</h2><table id="tbl"></table>
-<h2>Parse a job description</h2>
-<input id="title" placeholder="Role title"><input id="company" placeholder="Company (for search queries)"><input id="domain" placeholder="Company domain, e.g. example.com">
-<textarea id="jd" rows="8" placeholder="Paste public JD text"></textarea><button id="go">Analyse</button>
-<div id="out"></div>
+:root{
+  --bg:#f6f7fb;--surface:#fff;--surface2:#f0f2f8;--fg:#14172b;--mut:#5d647c;--bd:#e3e6f0;
+  --ac:#5b5bf0;--ac2:#8b5cf6;--acfg:#fff;--shadow:0 1px 2px rgba(20,23,43,.05),0 8px 24px rgba(20,23,43,.06);
+  --ok:#0f9d6b;--okbg:#dff6ec;--warn:#b7791f;--warnbg:#fdf1d6;--bad:#d1355b;--badbg:#fde2ea;--info:#3b6fe0;--infobg:#e1eafd;--neutral:#5d647c;--neutralbg:#eceef5;
+}
+:root[data-theme="dark"]{
+  --bg:#0c0e1a;--surface:#141729;--surface2:#1b1f36;--fg:#eceefa;--mut:#9aa1bd;--bd:#262b47;
+  --ac:#8585ff;--ac2:#b38cff;--acfg:#0c0e1a;--shadow:0 1px 2px rgba(0,0,0,.4),0 8px 24px rgba(0,0,0,.35);
+  --ok:#3fd6a0;--okbg:#10382c;--warn:#f0b955;--warnbg:#3a2e12;--bad:#ff7a9c;--badbg:#401a27;--info:#7ea3ff;--infobg:#1a2748;--neutral:#9aa1bd;--neutralbg:#22263f;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.55 ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-font-smoothing:antialiased}
+.wrap{max-width:1080px;margin:0 auto;padding:0 16px 64px}
+header.top{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:16px 0}
+.brand{display:flex;align-items:center;gap:10px;font-weight:700;letter-spacing:-.01em}
+.logo{width:34px;height:34px;border-radius:10px;background:linear-gradient(135deg,var(--ac),var(--ac2));display:grid;place-items:center;color:#fff}
+.nav{display:flex;gap:6px;align-items:center}
+.nav a,.btn-ghost{color:var(--mut);text-decoration:none;font-size:14px;padding:6px 10px;border-radius:8px;border:0;background:none;cursor:pointer;font-family:inherit}
+.nav a:hover,.btn-ghost:hover{background:var(--surface2);color:var(--fg)}
+.hero{background:linear-gradient(135deg,var(--ac),var(--ac2));color:#fff;border-radius:20px;padding:36px 28px;margin:8px 0 28px;position:relative;overflow:hidden;box-shadow:var(--shadow)}
+.hero::after{content:"";position:absolute;right:-60px;top:-60px;width:260px;height:260px;border-radius:50%;background:rgba(255,255,255,.12)}
+.hero h1{margin:0 0 8px;font-size:clamp(1.6rem,4vw,2.4rem);letter-spacing:-.02em;line-height:1.15;max-width:640px}
+.hero p{margin:0 0 18px;max-width:600px;opacity:.92}
+.pills{display:flex;gap:8px;flex-wrap:wrap}
+.pill{background:rgba(255,255,255,.18);border:1px solid rgba(255,255,255,.28);padding:4px 12px;border-radius:999px;font-size:13px}
+h2{font-size:1.15rem;margin:36px 0 12px;letter-spacing:-.01em;display:flex;align-items:center;gap:8px}
+h2 small{font-weight:400;color:var(--mut);font-size:13px}
+.card{background:var(--surface);border:1px solid var(--bd);border-radius:16px;box-shadow:var(--shadow)}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
+.stat{padding:16px}
+.stat .k{color:var(--mut);font-size:13px}
+.stat .v{font-size:2rem;font-weight:700;letter-spacing:-.02em;line-height:1.2}
+.stat .s{font-size:12px;color:var(--mut)}
+.stat.ok .v{color:var(--ok)}.stat.bad .v{color:var(--bad)}.stat.warn .v{color:var(--warn)}
+.panel{padding:18px}
+.bar{display:flex;height:14px;border-radius:999px;overflow:hidden;background:var(--surface2);margin:10px 0}
+.bar span{display:block;height:100%}
+.legend{display:flex;flex-wrap:wrap;gap:14px;font-size:13px;color:var(--mut)}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px}
+.alert{margin-top:12px;padding:10px 14px;border-radius:12px;background:var(--warnbg);color:var(--warn);font-size:14px}
+.toolbar{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
+.toolbar input,.toolbar select,.field input,.field textarea{background:var(--surface);color:var(--fg);border:1px solid var(--bd);border-radius:10px;padding:9px 12px;font:inherit;outline:none;transition:border-color .15s,box-shadow .15s}
+.toolbar input{flex:1;min-width:180px}
+input:focus,select:focus,textarea:focus{border-color:var(--ac);box-shadow:0 0 0 3px color-mix(in srgb,var(--ac) 25%,transparent)}
+.tablewrap{overflow-x:auto;border-radius:16px}
+table{width:100%;border-collapse:collapse;min-width:760px}
+th{font-size:12px;text-transform:uppercase;letter-spacing:.05em;color:var(--mut);text-align:left;padding:12px 14px;background:var(--surface2);position:sticky;top:0}
+td{padding:12px 14px;border-top:1px solid var(--bd);vertical-align:top;font-size:14px}
+tbody tr:hover{background:var(--surface2)}
+.sub{color:var(--mut);font-size:12.5px}
+.badge{display:inline-block;padding:2px 10px;border-radius:999px;font-size:12px;font-weight:600;white-space:nowrap}
+.b-Verified,.b-high{background:var(--okbg);color:var(--ok)}
+.b-Probable,.b-medium{background:var(--warnbg);color:var(--warn)}
+.b-Unverified,.b-low{background:var(--neutralbg);color:var(--neutral)}
+.b-Rejected{background:var(--badbg);color:var(--bad)}
+.b-type{background:var(--infobg);color:var(--info)}
+.empty{padding:28px;text-align:center;color:var(--mut)}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+@media(max-width:820px){.grid2{grid-template-columns:1fr}.hero{padding:28px 20px}}
+.field{display:flex;flex-direction:column;gap:6px;margin-bottom:12px}
+.field label{font-size:13px;font-weight:600;color:var(--mut)}
+.field textarea{min-height:230px;resize:vertical;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:13px}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.actions{display:flex;gap:8px;flex-wrap:wrap}
+.btn{background:linear-gradient(135deg,var(--ac),var(--ac2));color:#fff;border:0;border-radius:10px;padding:10px 18px;font:inherit;font-weight:600;cursor:pointer;transition:transform .1s,opacity .15s}
+.btn:hover{opacity:.92}.btn:active{transform:scale(.98)}
+.btn2{background:var(--surface2);color:var(--fg);border:1px solid var(--bd);border-radius:10px;padding:10px 16px;font:inherit;cursor:pointer}
+.btn2:hover{border-color:var(--ac)}
+.result .pred{font-size:1.25rem;font-weight:700;letter-spacing:-.01em;margin:4px 0 2px}
+.meter{height:8px;border-radius:999px;background:var(--surface2);overflow:hidden;margin:8px 0 14px}
+.meter span{display:block;height:100%;background:linear-gradient(90deg,var(--ac),var(--ac2))}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+.chip{background:var(--surface2);border:1px solid var(--bd);border-radius:8px;padding:3px 9px;font-size:12.5px}
+.chip b{color:var(--mut);font-weight:600;margin-right:4px}
+ul.why{margin:8px 0 0;padding-left:18px;color:var(--mut);font-size:14px}
+.q{border:1px solid var(--bd);border-radius:12px;padding:10px 12px;margin-bottom:8px;background:var(--surface2)}
+.q .p{font-size:12px;font-weight:600;color:var(--mut);text-transform:uppercase;letter-spacing:.04em}
+.q code{display:block;margin:4px 0 6px;font:12.5px/1.5 ui-monospace,Menlo,monospace;word-break:break-word}
+.q button{font-size:12px;padding:3px 10px;border-radius:8px;border:1px solid var(--bd);background:var(--surface);color:var(--fg);cursor:pointer}
+.check{display:flex;gap:8px;align-items:flex-start;padding:4px 0;font-size:14px}
+.check input{margin-top:4px}
+.placeholder{display:grid;place-items:center;text-align:center;color:var(--mut);min-height:260px;padding:20px}
+.notice{font-size:13px;color:var(--mut);margin-top:10px}
+footer{margin-top:48px;color:var(--mut);font-size:13px;text-align:center}
+.skeleton{background:linear-gradient(90deg,var(--surface2),var(--surface),var(--surface2));background-size:200% 100%;animation:sh 1.2s infinite;border-radius:12px;height:76px}
+@keyframes sh{to{background-position:-200% 0}}
+.grid2>*,.row>*{min-width:0}
+.field input,.field textarea{width:100%}
+@media(max-width:560px){.nav a{display:none}.row{grid-template-columns:1fr}.brand{font-size:15px}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div class="brand"><span class="logo" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span>Hiring Contact Mapper</div>
+    <nav class="nav">
+      <a href="#tracker">Tracker</a><a href="#analyser">Analyser</a>
+      <a href="https://github.com/Vanshaj200/hiring-contact-mapper" rel="noopener">GitHub</a>
+      <button class="btn-ghost" id="theme" aria-label="Toggle theme">Theme</button>
+    </nav>
+  </header>
+
+  <section class="hero">
+    <h1>Find who is actually hiring, and prove it.</h1>
+    <p>Read a job description for team, seniority and reporting clues, generate search queries for public sources, and log every lead with 2+ sources before it counts as verified.</p>
+    <div class="pills"><span class="pill">Public info only</span><span class="pill">No scraping</span><span class="pill">Fictional demo data</span></div>
+  </section>
+
+  <h2>Overview <small>live from the sample tracker</small></h2>
+  <div class="stats" id="stats"><div class="skeleton"></div><div class="skeleton"></div><div class="skeleton"></div><div class="skeleton"></div></div>
+  <div class="card panel" style="margin-top:12px" id="mix"></div>
+
+  <h2 id="tracker">Tracker <small id="count"></small></h2>
+  <div class="toolbar">
+    <input id="q" type="search" placeholder="Search company, role, contact..." aria-label="Search tracker">
+    <select id="fs" aria-label="Filter by status"><option value="">All statuses</option><option>Verified</option><option>Probable</option><option>Unverified</option><option>Rejected</option></select>
+    <select id="fc" aria-label="Filter by confidence"><option value="">All confidence</option><option>high</option><option>medium</option><option>low</option></select>
+  </div>
+  <div class="card tablewrap"><table><thead><tr><th>Posting</th><th>Contact</th><th>Type</th><th>Confidence</th><th>Status</th></tr></thead><tbody id="rows"></tbody></table></div>
+
+  <h2 id="analyser">JD analyser <small>predicts the likely hiring-manager title and builds search queries</small></h2>
+  <div class="grid2">
+    <div class="card panel">
+      <div class="row">
+        <div class="field"><label for="title">Role title</label><input id="title" placeholder="Senior Backend Engineer"></div>
+        <div class="field"><label for="company">Company</label><input id="company" placeholder="Acme Robotics"></div>
+      </div>
+      <div class="field"><label for="domain">Company domain (optional)</label><input id="domain" placeholder="acme.com"></div>
+      <div class="field"><label for="jd">Job description (public text)</label><textarea id="jd" placeholder="Paste a public job description..."></textarea></div>
+      <div class="actions"><button class="btn" id="go">Analyse</button><button class="btn2" id="ex" type="button">Load example</button></div>
+      <p class="notice">Queries are generated for you to run by hand. Nothing is searched or scraped.</p>
+    </div>
+    <div class="card panel result" id="out"><div class="placeholder"><div><b>Results appear here</b><br>Paste a JD or load the example, then press Analyse.</div></div></div>
+  </div>
+
+  <footer>Built for public-information research. Demo data is fictional. <a href="https://github.com/Vanshaj200/hiring-contact-mapper" style="color:inherit">Source</a></footer>
+</div>
+
 <script>
-const esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
-fetch("/api/summary").then(r=>r.json()).then(d=>{const s=d.summary;
- cards.innerHTML=[["Rows",s.total],["Verified",s.verified],["Rejected leads",s.rejected_leads],["Possible dupes",s.duplicates],["Errors",s.errors]].map(([k,v])=>`<div class="card">${k}<b>${esc(v)}</b></div>`).join("");
- issues.textContent=d.duplicates.map(x=>`Possible duplicate: ${x.a} ~ ${x.b} (${x.score})`).join(" | ")});
-fetch("/api/tracker").then(r=>r.json()).then(rows=>{const c=["posting_id","company","role_title","contact_name","contact_role","contact_type","confidence","status"];
- tbl.innerHTML="<tr>"+c.map(x=>`<th>${x}</th>`).join("")+"</tr>"+rows.map(r=>"<tr>"+c.map(x=>`<td>${esc(r[x])}</td>`).join("")+"</tr>").join("")});
-go.onclick=async()=>{const r=await fetch("/api/parse",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({text:jd.value,title:title.value,company:company.value,domain:domain.value})});
- const d=await r.json();const s=d.signals;
- out.innerHTML=`<h3>Predicted: ${esc(s.predicted_manager_title)} (${esc(s.confidence)})</h3><ul>${s.reasoning.map(x=>`<li>${esc(x)}</li>`).join("")}</ul>`+
- (d.search?`<h3>Queries (run manually)</h3><ul>${d.search.queries.map(q=>`<li><b>${esc(q.purpose)}</b><br><code>${esc(q.query)}</code></li>`).join("")}</ul><h3>Checklist</h3><ul>${d.search.checklist.map(x=>`<li>${esc(x)}</li>`).join("")}</ul>`:"")};
-</script></body></html>
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const root=document.documentElement;
+try{const t=localStorage.getItem("theme");if(t)root.dataset.theme=t}catch(e){}
+$("theme").onclick=()=>{const d=(root.dataset.theme||(matchMedia("(prefers-color-scheme:dark)").matches?"dark":"light"))==="dark"?"light":"dark";root.dataset.theme=d;try{localStorage.setItem("theme",d)}catch(e){}};
+if(!root.dataset.theme&&matchMedia("(prefers-color-scheme:dark)").matches)root.dataset.theme="dark";
+
+const COLORS={Verified:"var(--ok)",Probable:"var(--warn)",Unverified:"var(--neutral)",Rejected:"var(--bad)"};
+let ROWS=[];
+fetch("/api/summary").then(r=>r.json()).then(d=>{
+  const s=d.summary,rate=s.total?Math.round(100*s.verified/s.total):0;
+  $("stats").innerHTML=[
+    ["Postings",s.total,"rows in tracker",""],
+    ["Verified",s.verified,rate+"% of rows (2+ sources)","ok"],
+    ["Rejected leads",s.rejected_leads,"kept for the record","bad"],
+    ["Possible duplicates",s.duplicates,"fuzzy match flagged","warn"],
+    ["Validation errors",s.errors,s.warnings+" warnings",s.errors?"bad":"ok"]
+  ].map(([k,v,sub,c])=>`<div class="card stat ${c}"><div class="k">${k}</div><div class="v">${esc(v)}</div><div class="s">${esc(sub)}</div></div>`).join("");
+  const order=["Verified","Probable","Unverified","Rejected"];
+  const tot=s.total||1;
+  $("mix").innerHTML=`<b>Status mix</b><div class="bar" role="img" aria-label="Status mix">${order.map(k=>`<span style="width:${100*(s.by_status[k]||0)/tot}%;background:${COLORS[k]}"></span>`).join("")}</div><div class="legend">${order.map(k=>`<span><i style="background:${COLORS[k]}"></i>${k} ${s.by_status[k]||0}</span>`).join("")}</div>`
+   +(d.duplicates.length?`<div class="alert">Possible duplicate contact: ${d.duplicates.map(x=>`${esc(x.a)} ~ ${esc(x.b)} (${esc(x.score)}%)`).join(", ")}</div>`:"");
+});
+fetch("/api/tracker").then(r=>r.json()).then(r=>{ROWS=r;draw()});
+function draw(){
+  const q=$("q").value.toLowerCase(),fs=$("fs").value,fc=$("fc").value;
+  const list=ROWS.filter(r=>(!fs||r.status===fs)&&(!fc||r.confidence===fc)&&(!q||Object.values(r).join(" ").toLowerCase().includes(q)));
+  $("count").textContent=`${list.length} of ${ROWS.length}`;
+  $("rows").innerHTML=list.length?list.map(r=>`<tr>
+    <td><b>${esc(r.company)}</b><div class="sub">${esc(r.role_title)}${r.team_from_jd?" &middot; "+esc(r.team_from_jd):""}</div></td>
+    <td>${r.contact_name?`<b>${esc(r.contact_name)}</b><div class="sub">${esc(r.contact_role)}</div>`:'<span class="sub">none yet</span>'}</td>
+    <td>${r.contact_type?`<span class="badge b-type">${esc(r.contact_type.replace("_"," "))}</span>`:""}</td>
+    <td>${r.confidence?`<span class="badge b-${esc(r.confidence)}">${esc(r.confidence)}</span>`:""}</td>
+    <td><span class="badge b-${esc(r.status)}">${esc(r.status)}</span></td></tr>`).join(""):`<tr><td colspan="5" class="empty">No rows match these filters.</td></tr>`;
+}
+["q","fs","fc"].forEach(i=>$(i).addEventListener("input",draw));
+
+const EXAMPLE={title:"Senior Backend Engineer",company:"Acme Robotics",domain:"acme-robotics.example.com",
+text:`Join the Platform team at Acme Robotics.
+Location: Berlin, Germany. Hybrid.
+
+As a Senior Backend Engineer you will design services that run our robot fleet. You will report to the Director of Engineering and partner with Product and Design.
+
+#LI-AB1`};
+$("ex").onclick=()=>{$("title").value=EXAMPLE.title;$("company").value=EXAMPLE.company;$("domain").value=EXAMPLE.domain;$("jd").value=EXAMPLE.text};
+$("go").onclick=async()=>{
+  if(!$("jd").value.trim()){$("jd").focus();return}
+  $("go").disabled=true;$("go").textContent="Analysing...";
+  try{
+    const r=await fetch("/api/parse",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({text:$("jd").value,title:$("title").value,company:$("company").value,domain:$("domain").value})});
+    if(!r.ok)throw new Error(r.status);
+    render(await r.json());
+  }catch(e){$("out").innerHTML=`<div class="placeholder"><div>Something went wrong (${esc(e.message)}). Try again.</div></div>`}
+  $("go").disabled=false;$("go").textContent="Analyse";
+};
+function render(d){
+  const s=d.signals,pct={high:100,medium:60,low:30}[s.confidence]||30;
+  const chip=(k,v)=>v?`<span class="chip"><b>${k}</b>${esc(v)}</span>`:"";
+  let h=`<div class="sub">Predicted hiring manager</div><div class="pred">${esc(s.predicted_manager_title)}</div>
+   <span class="badge b-${esc(s.confidence)}">${esc(s.confidence)} confidence</span>
+   <div class="meter"><span style="width:${pct}%"></span></div>
+   <div class="chips">${chip("Function",s.function)}${chip("Team",s.team)}${chip("Seniority",s.seniority)}${chip("Location",s.location)}${chip("Mode",s.work_mode)}${chip("Reports to",s.reports_to)}${chip("Partners",(s.partners||[]).join(", "))}${chip("Recruiter tag",(s.recruiter_tags||[]).join(", "))}</div>
+   <b>Why</b><ul class="why">${s.reasoning.map(x=>`<li>${esc(x)}</li>`).join("")}</ul>`;
+  if(d.search){
+    h+=`<h3 style="margin:20px 0 8px;font-size:1rem">Search queries <span class="sub">(run manually)</span></h3>`+d.search.queries.map((q,i)=>`<div class="q"><div class="p">${esc(q.purpose)}</div><code>${esc(q.query)}</code><button data-i="${i}">Copy</button> <a class="sub" target="_blank" rel="noopener" href="https://www.google.com/search?q=${encodeURIComponent(q.query)}">Open in Google</a></div>`).join("")
+     +`<h3 style="margin:20px 0 8px;font-size:1rem">Source checklist</h3>`+d.search.checklist.map(c=>`<label class="check"><input type="checkbox"><span>${esc(c)}</span></label>`).join("");
+  }else h+=`<p class="notice">Add a company name to get search queries.</p>`;
+  $("out").innerHTML=h;
+  $("out").querySelectorAll(".q button").forEach(b=>b.onclick=()=>{navigator.clipboard.writeText(d.search.queries[b.dataset.i].query);b.textContent="Copied";setTimeout(()=>b.textContent="Copy",1200)});
+}
+</script>
+</body>
+</html>
