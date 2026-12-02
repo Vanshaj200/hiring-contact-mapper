@@ -1,4 +1,5 @@
 """Compatibility entry point: python verify.py [--tracker data/tracker.csv]."""
+
 import sys
 
 from hcm.cli import main

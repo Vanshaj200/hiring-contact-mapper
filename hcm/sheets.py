@@ -1,6 +1,7 @@
 """Optional Google Sheets sync. Requires `pip install gspread` and a service-account JSON
 path in GOOGLE_APPLICATION_CREDENTIALS (never commit it). The sheet must be shared with the
 service account's address."""
+
 from __future__ import annotations
 
 import os

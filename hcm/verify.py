@@ -1,4 +1,5 @@
 """Tracker loading, normalisation, validation, duplicate detection and reporting."""
+
 from __future__ import annotations
 
 import csv
@@ -11,9 +12,21 @@ from urllib.parse import urlparse
 from rapidfuzz import fuzz
 
 COLUMNS = [
-    "posting_id", "company", "role_title", "posting_url", "team_from_jd", "contact_name",
-    "contact_role", "contact_type", "source_1", "source_2", "source_3", "date_checked",
-    "confidence", "status", "notes",
+    "posting_id",
+    "company",
+    "role_title",
+    "posting_url",
+    "team_from_jd",
+    "contact_name",
+    "contact_role",
+    "contact_type",
+    "source_1",
+    "source_2",
+    "source_3",
+    "date_checked",
+    "confidence",
+    "status",
+    "notes",
 ]
 REQUIRED = ["posting_id", "company", "role_title", "posting_url", "date_checked", "status"]
 CONTACT_REQUIRED = ["contact_name", "contact_role", "contact_type", "source_1"]
@@ -112,7 +125,9 @@ def validate_row(row: dict) -> list[Issue]:
     for k, v in row.items():
         phone_exempt = k in {"posting_id", "posting_url", "date_checked"} or k.startswith("source_")
         if v and (EMAIL_RE.search(v) or (not phone_exempt and PHONE_RE.search(v))):
-            err(f"field '{k}' looks like an email or phone number; personal contact data is not stored")
+            err(
+                f"field '{k}' looks like an email or phone number; personal contact data is not stored"
+            )
     status = (row.get("status") or "").strip()
     if status and status not in STATUSES:
         err(f"invalid status '{status}'")
@@ -133,17 +148,27 @@ def validate_row(row: dict) -> list[Issue]:
             err("Verified cannot have low confidence")
     if status == "Rejected" and not (row.get("notes") or "").strip():
         warn("Rejected lead should say why in notes")
-    if status != "Rejected" and conf and row.get("contact_name") and conf != suggest_confidence(row):
+    if (
+        status != "Rejected"
+        and conf
+        and row.get("contact_name")
+        and conf != suggest_confidence(row)
+    ):
         warn(f"confidence '{conf}' differs from rule-based suggestion '{suggest_confidence(row)}'")
     return issues
 
 
-def find_duplicates(rows: list[dict], threshold: int = DUP_THRESHOLD) -> list[tuple[str, str, float]]:
+def find_duplicates(
+    rows: list[dict], threshold: int = DUP_THRESHOLD
+) -> list[tuple[str, str, float]]:
     """Possible duplicate contacts: same company (fuzzy) and similar normalised names."""
     out = []
     prepared = [
-        (r.get("posting_id", ""), normalize_company(r.get("company", "")),
-         normalize_name(r.get("contact_name", "")))
+        (
+            r.get("posting_id", ""),
+            normalize_company(r.get("company", "")),
+            normalize_name(r.get("contact_name", "")),
+        )
         for r in rows
     ]
     for i in range(len(prepared)):
@@ -200,13 +225,23 @@ def analyse(rows: list[dict]):
 def report_markdown(s: Summary, issues: list[Issue], dups: list) -> str:
     rate = f"{s.verified / s.total:.0%}" if s.total else "n/a"
     lines = [
-        "# Tracker summary", "",
-        f"- Postings/rows: {s.total}", f"- Verified: {s.verified} ({rate})",
-        f"- Rejected leads: {s.rejected_leads}", f"- Possible duplicates: {s.duplicates}",
-        f"- Validation errors: {s.errors}, warnings: {s.warnings}", "",
-        "## By status", *[f"- {k}: {v}" for k, v in sorted(s.by_status.items())], "",
-        "## By confidence", *[f"- {k}: {v}" for k, v in sorted(s.by_confidence.items())], "",
-        "## By contact type", *[f"- {k}: {v}" for k, v in sorted(s.by_type.items())], "",
+        "# Tracker summary",
+        "",
+        f"- Postings/rows: {s.total}",
+        f"- Verified: {s.verified} ({rate})",
+        f"- Rejected leads: {s.rejected_leads}",
+        f"- Possible duplicates: {s.duplicates}",
+        f"- Validation errors: {s.errors}, warnings: {s.warnings}",
+        "",
+        "## By status",
+        *[f"- {k}: {v}" for k, v in sorted(s.by_status.items())],
+        "",
+        "## By confidence",
+        *[f"- {k}: {v}" for k, v in sorted(s.by_confidence.items())],
+        "",
+        "## By contact type",
+        *[f"- {k}: {v}" for k, v in sorted(s.by_type.items())],
+        "",
     ]
     if dups:
         lines += ["## Possible duplicates", *[f"- {a} ~ {b} (score {sc})" for a, b, sc in dups], ""]
@@ -225,10 +260,16 @@ def write_reports(rows: list[dict], out_dir: str | Path) -> tuple[Path, Path]:
     with open(csv_path, "w", newline="", encoding="utf-8") as f:
         w = csv.writer(f)
         w.writerow(["metric", "value"])
-        w.writerows([
-            ["total", s.total], ["verified", s.verified], ["rejected_leads", s.rejected_leads],
-            ["possible_duplicates", s.duplicates], ["errors", s.errors], ["warnings", s.warnings],
-            *[[f"status:{k}", v] for k, v in sorted(s.by_status.items())],
-            *[[f"confidence:{k}", v] for k, v in sorted(s.by_confidence.items())],
-        ])
+        w.writerows(
+            [
+                ["total", s.total],
+                ["verified", s.verified],
+                ["rejected_leads", s.rejected_leads],
+                ["possible_duplicates", s.duplicates],
+                ["errors", s.errors],
+                ["warnings", s.warnings],
+                *[[f"status:{k}", v] for k, v in sorted(s.by_status.items())],
+                *[[f"confidence:{k}", v] for k, v in sorted(s.by_confidence.items())],
+            ]
+        )
     return md, csv_path

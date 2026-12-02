@@ -2,6 +2,7 @@
 
 This module never performs a network request. A human runs the queries manually.
 """
+
 from __future__ import annotations
 
 import re
@@ -52,18 +53,26 @@ def build_queries(company: str, signals: JDSignals, domain: str = "") -> list[di
     if pred:
         add("Predicted hiring manager title", f"{_q(pred.split(' or ')[0])} {c}")
     focus = " ".join(x for x in [_q(team) if team else (_q(fn) if fn else "")] if x)
-    add("Manager/director of the team (X-ray, profiles)",
-        f"site:linkedin.com/in {c} {focus} {_or(MANAGER_TERMS)} {_q(loc) if loc else ''}")
-    add("Recruiter for this role (X-ray, profiles)",
-        f"site:linkedin.com/in {c} {_or(RECRUITER_TERMS)} {_q(loc) if loc else ''}")
+    add(
+        "Manager/director of the team (X-ray, profiles)",
+        f"site:linkedin.com/in {c} {focus} {_or(MANAGER_TERMS)} {_q(loc) if loc else ''}",
+    )
+    add(
+        "Recruiter for this role (X-ray, profiles)",
+        f"site:linkedin.com/in {c} {_or(RECRUITER_TERMS)} {_q(loc) if loc else ''}",
+    )
     if signals.recruiter_tags:
         add("Recruiter tag lead", f"{c} {_or(signals.recruiter_tags)}")
     if domain:
-        add("Company team / leadership pages",
-            f"site:{domain} (inurl:team OR inurl:about OR inurl:leadership) {focus}")
+        add(
+            "Company team / leadership pages",
+            f"site:{domain} (inurl:team OR inurl:about OR inurl:leadership) {focus}",
+        )
         add("Company blog bylines", f"site:{domain} (inurl:blog OR inurl:engineering) {focus}")
-    add("Press / announcements",
-        f"{c} {focus} {_or(['appointed', 'joins as', 'promoted to', 'announces'])}")
+    add(
+        "Press / announcements",
+        f"{c} {focus} {_or(['appointed', 'joins as', 'promoted to', 'announces'])}",
+    )
     if signals.reports_to:
         add("Stated reporting line from JD", f"{c} {_q(signals.reports_to)}")
     return out
@@ -74,7 +83,13 @@ def build_plan(company: str, signals: JDSignals, domain: str = "") -> SearchPlan
 
 
 def to_markdown(company: str, plan: SearchPlan) -> str:
-    lines = [f"# Search plan: {company}", "", "Run these manually. Do not automate.", "", "## Queries"]
+    lines = [
+        f"# Search plan: {company}",
+        "",
+        "Run these manually. Do not automate.",
+        "",
+        "## Queries",
+    ]
     lines += [f"- **{q['purpose']}**: `{q['query']}`" for q in plan.queries]
     lines += ["", "## Source checklist"] + [f"- [ ] {c}" for c in plan.checklist]
     return "\n".join(lines) + "\n"

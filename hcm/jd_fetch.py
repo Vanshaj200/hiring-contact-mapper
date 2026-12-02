@@ -1,4 +1,5 @@
 """Fetch ONE job from Greenhouse's documented public Job Board JSON API. No HTML scraping."""
+
 from __future__ import annotations
 
 import html
@@ -14,7 +15,9 @@ ALLOWED_HOSTS = {"boards.greenhouse.io", "job-boards.greenhouse.io"}
 def parse_greenhouse_url(url: str) -> tuple[str, str]:
     u = urlparse(url)
     if u.netloc.lower() not in ALLOWED_HOSTS:
-        raise ValueError("Only public Greenhouse board URLs are supported; paste the JD text instead.")
+        raise ValueError(
+            "Only public Greenhouse board URLs are supported; paste the JD text instead."
+        )
     m = re.match(r"^/([\w-]+)/jobs/(\d+)", u.path)
     if not m:
         raise ValueError("Expected URL like https://boards.greenhouse.io/<board>/jobs/<id>")

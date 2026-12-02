@@ -1,4 +1,5 @@
 """Rule-based JD signal parser. Predicts the likely hiring-manager title with reasoning."""
+
 from __future__ import annotations
 
 import re
@@ -127,7 +128,9 @@ def parse_jd(text: str, title: str = "") -> JDSignals:
         sig.work_mode = m.group(1).lower()
     sig.recruiter_tags = sorted(set(RECRUITER_TAG_RE.findall(head)))
     if sig.recruiter_tags:
-        why.append(f"Recruiter tag(s) {sig.recruiter_tags} found: a lead to the recruiter, not proof.")
+        why.append(
+            f"Recruiter tag(s) {sig.recruiter_tags} found: a lead to the recruiter, not proof."
+        )
 
     if sig.reports_to:
         sig.predicted_manager_title = sig.reports_to

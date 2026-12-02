@@ -3,6 +3,7 @@
 Opt-in only. Sends public JD text only. Keys come from environment variables, never files.
 Providers: anthropic, groq, nvidia, deepseek (OpenAI-compatible), ollama (local, no key).
 """
+
 from __future__ import annotations
 
 import json
@@ -10,15 +11,31 @@ import os
 import urllib.request
 
 PROVIDERS = {
-    "anthropic": {"url": "https://api.anthropic.com/v1/messages", "key": "ANTHROPIC_API_KEY",
-                  "model": "claude-sonnet-5-5"},
-    "groq": {"url": "https://api.groq.com/openai/v1/chat/completions", "key": "GROQ_API_KEY",
-             "model": "llama-3.3-70b-versatile"},
-    "nvidia": {"url": "https://integrate.api.nvidia.com/v1/chat/completions", "key": "NVIDIA_API_KEY",
-               "model": "meta/llama-3.1-70b-instruct"},
-    "deepseek": {"url": "https://api.deepseek.com/v1/chat/completions", "key": "DEEPSEEK_API_KEY",
-                 "model": "deepseek-chat"},
-    "ollama": {"url": "http://localhost:11434/v1/chat/completions", "key": None, "model": "llama3.1"},
+    "anthropic": {
+        "url": "https://api.anthropic.com/v1/messages",
+        "key": "ANTHROPIC_API_KEY",
+        "model": "claude-sonnet-5-5",
+    },
+    "groq": {
+        "url": "https://api.groq.com/openai/v1/chat/completions",
+        "key": "GROQ_API_KEY",
+        "model": "llama-3.3-70b-versatile",
+    },
+    "nvidia": {
+        "url": "https://integrate.api.nvidia.com/v1/chat/completions",
+        "key": "NVIDIA_API_KEY",
+        "model": "meta/llama-3.1-70b-instruct",
+    },
+    "deepseek": {
+        "url": "https://api.deepseek.com/v1/chat/completions",
+        "key": "DEEPSEEK_API_KEY",
+        "model": "deepseek-chat",
+    },
+    "ollama": {
+        "url": "http://localhost:11434/v1/chat/completions",
+        "key": None,
+        "model": "llama3.1",
+    },
 }
 
 PROMPT = (
@@ -35,8 +52,9 @@ def _post(url: str, headers: dict, body: dict, timeout: int = 60) -> dict:
         return json.load(r)
 
 
-def refine(jd_text: str, guess: str, provider: str, model: str | None = None, post=_post,
-           env=os.environ) -> dict:
+def refine(
+    jd_text: str, guess: str, provider: str, model: str | None = None, post=_post, env=os.environ
+) -> dict:
     if provider not in PROVIDERS:
         raise ValueError(f"Unknown provider '{provider}'. Choose from {sorted(PROVIDERS)}")
     cfg = PROVIDERS[provider]
@@ -48,16 +66,26 @@ def refine(jd_text: str, guess: str, provider: str, model: str | None = None, po
     headers = {"Content-Type": "application/json"}
     if provider == "anthropic":
         headers |= {"x-api-key": key, "anthropic-version": "2023-06-01"}
-        resp = post(cfg["url"], headers, {"model": model, "max_tokens": 400,
-                                           "messages": [{"role": "user", "content": prompt}]})
+        resp = post(
+            cfg["url"],
+            headers,
+            {"model": model, "max_tokens": 400, "messages": [{"role": "user", "content": prompt}]},
+        )
         text = resp["content"][0]["text"]
     else:
         if key:
             headers["Authorization"] = f"Bearer {key}"
-        resp = post(cfg["url"], headers, {"model": model, "temperature": 0,
-                                           "messages": [{"role": "user", "content": prompt}]})
+        resp = post(
+            cfg["url"],
+            headers,
+            {"model": model, "temperature": 0, "messages": [{"role": "user", "content": prompt}]},
+        )
         text = resp["choices"][0]["message"]["content"]
     start, end = text.find("{"), text.rfind("}")
-    data = json.loads(text[start:end + 1])
-    return {"predicted_manager_title": str(data.get("predicted_manager_title", "")),
-            "reasoning": str(data.get("reasoning", "")), "provider": provider, "model": model}
+    data = json.loads(text[start : end + 1])
+    return {
+        "predicted_manager_title": str(data.get("predicted_manager_title", "")),
+        "reasoning": str(data.get("reasoning", "")),
+        "provider": provider,
+        "model": model,
+    }

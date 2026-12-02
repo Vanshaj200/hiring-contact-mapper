@@ -1,4 +1,5 @@
 """Command-line entry point: python -m hcm.cli <command>."""
+
 from __future__ import annotations
 
 import argparse
@@ -13,8 +14,10 @@ def _read_jd(args) -> tuple[str, str]:
     if getattr(args, "url", None):
         j = jd_fetch.fetch_greenhouse(args.url)
         return j["text"], args.title or j["title"]
-    text = open(args.file, encoding="utf-8").read() if args.file else sys.stdin.read()
-    return text, args.title or ""
+    if args.file:
+        with open(args.file, encoding="utf-8") as f:
+            return f.read(), args.title or ""
+    return sys.stdin.read(), args.title or ""
 
 
 def cmd_parse(a) -> int:
