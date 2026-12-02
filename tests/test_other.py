@@ -82,3 +82,38 @@ def test_sheets_push_pull_roundtrip(tmp_path):
     out = tmp_path / "t.csv"
     assert sheets.pull(str(out), "id", ws=ws2) == 1
     assert json.dumps(load_tracker(out)[0]["company"]) == '"x"'
+
+
+def test_lever_url_parsing_and_fetch():
+    url = "https://jobs.lever.co/acme/5ac21346-8e0c-4494-8e7a-3eb92ff77902"
+    assert jd_fetch.parse_lever_url(url)[1:] == ("acme", "5ac21346-8e0c-4494-8e7a-3eb92ff77902")
+    with pytest.raises(ValueError):
+        jd_fetch.parse_lever_url("https://example.com/acme/5ac21346-8e0c-4494-8e7a-3eb92ff77902")
+
+    payload = {
+        "text": "Data Analyst",
+        "categories": {"team": "Analytics", "location": "Remote"},
+        "descriptionPlain": "Reports to the Head of Data.",
+        "lists": [],
+        "hostedUrl": url,
+    }
+
+    class R:
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *a):
+            return False
+
+        def read(self, *a):
+            return json.dumps(payload).encode()
+
+    seen = {}
+
+    def opener(req, timeout):
+        seen["url"] = req.full_url
+        return R()
+
+    j = jd_fetch.fetch_job(url, opener)
+    assert seen["url"].startswith("https://api.lever.co/v0/postings/acme/")
+    assert j["title"] == "Data Analyst" and "Analytics team" in j["text"]

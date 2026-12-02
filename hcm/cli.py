@@ -12,7 +12,7 @@ from .parser import parse_jd
 
 def _read_jd(args) -> tuple[str, str]:
     if getattr(args, "url", None):
-        j = jd_fetch.fetch_greenhouse(args.url)
+        j = jd_fetch.fetch_job(args.url)
         return j["text"], args.title or j["title"]
     if args.file:
         with open(args.file, encoding="utf-8") as f:
@@ -59,7 +59,9 @@ def main(argv=None) -> int:
 
     def jd_args(sp):
         sp.add_argument("--file", help="JD text file (default: stdin)")
-        sp.add_argument("--url", help="Public Greenhouse job URL (documented JSON API only)")
+        sp.add_argument(
+            "--url", help="Public Greenhouse or Lever job URL (documented JSON APIs only)"
+        )
         sp.add_argument("--title", default="")
 
     sp = sub.add_parser("parse", help="Extract JD signals and predict hiring-manager title")

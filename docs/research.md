@@ -7,7 +7,7 @@ Scope: public information only. No LinkedIn automation. Queries are generated fo
 - **Read the JD first.** Extract team/function, seniority, location, and any "reports to" / "partner with" clue. Team name + city is the search key; the manager is usually one to two levels above the posted seniority. [Zippia](https://www.zippia.com/advice/how-to-find-the-hiring-manager/), [Huntr](https://huntr.co/blog/how-to-find-a-hiring-manager)
 - **Posting metadata can name people.** "Meet the hiring team" blocks and recruiter tags in posting text (e.g. `#LI-XX` initials) are leads, not proof. The poster is usually a recruiter, not the manager. [Careery guide](https://careery.pro/blog/how-to-find-hiring-manager-for-job-posting)
 - **Company pages.** Team/leadership/about pages, engineering blogs, conference speaker bios, press releases and open-source commit/maintainer pages are public and citable. Recent hires' public bios can hint at reporting lines.
-- **Boolean / X-ray queries.** Pattern: `site:<domain> "<team>" ("manager" OR "director" OR "head of") "<company>"`. Run manually by a human; vary title and city. (Operator syntax is standard Google search; I did not find a single authoritative source in this pass, so cite Google's own search-operator help in the README.)
+- **Boolean / X-ray queries.** Pattern: `site:<domain> "<team>" ("manager" OR "director" OR "head of") "<company>"`. Run manually by a human; vary title and city. Operator syntax (quotes, `OR`, `site:`; no space after the colon): [Google Search Help](https://support.google.com/websearch/answer/2466433).
 - **Cross-verification and logging.** Log profile/page URL, source, date and confidence per candidate; require agreement across independent sources. [Apollo](https://www.apollo.io/insights/how-can-i-identify-the-hiring-manager-for-a-specific-job-and-find-their-professional-details-on-linkedin)
 
 ## 2. Confidence scoring (design proposal, not sourced)
@@ -25,10 +25,9 @@ Scope: public information only. No LinkedIn automation. Queries are generated fo
 | [Splink](https://pypi.org/project/splink/) | **Skip.** Built for very large datasets; needs several uncorrelated columns. Overkill here. |
 | dedupe (library) | **Skip.** Needs active-learning labelling; not justified at this size. (Not researched in depth.) |
 | [Greenhouse Job Board API](https://developers.greenhouse.io/job-board.html) | **Optional.** Public GET endpoints, no auth: `boards-api.greenhouse.io/v1/boards/{token}/jobs`. |
-| Lever public postings JSON | **Unverified.** Search returned no official docs; confirm in Lever's developer docs before use. |
+| [Lever Postings API](https://github.com/lever/postings-api) | **Use (optional).** Public GET `api.lever.co/v0/postings/{site}/{id}?mode=json` (EU: `api.eu.lever.co`); README states published postings are publicly viewable. No read key needed per its examples (inferred). No license/terms file seen; one posting per call, no bulk crawl. |
 | Generic JD parsers / scrapers | **Skip.** Rule-based regex/keyword parser is more explainable and testable for a portfolio. |
 
 ## 4. Open items
 
-- Confirm Lever endpoint and terms from official docs before implementing.
 - Check each target site's terms before any fetch; default is manual paste.

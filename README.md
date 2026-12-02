@@ -11,7 +11,7 @@ Job postings rarely name who is hiring. Finding the right person means reading t
 ## Method
 
 1. **Parse the JD**: extract function, team, seniority, location, "reports to" / "partner with" clues and recruiter tags; predict the likely hiring-manager title with written reasoning (rule-based; optional LLM refinement).
-2. **Generate searches**: Boolean / X-ray Google query strings and a public-source checklist per posting. Queries are only generated; a person runs them manually.
+2. **Generate searches**: Boolean / X-ray Google query strings (standard [Google search operators](https://support.google.com/websearch/answer/2466433): quotes, `OR`, `site:`) and a public-source checklist per posting. Queries are only generated; a person runs them manually.
 3. **Log and verify**: record each lead with up to three sources. Rules enforced by the verifier:
    - `Verified` requires 2+ independent sources (same-site URLs count once) and non-low confidence.
    - Confidence suggestion: **high** = 2+ independent sources including a first-party one; **medium** = 2+ sources or one first-party; **low** otherwise.
@@ -50,6 +50,7 @@ pip install -r requirements-dev.txt
 # Parse a JD (paste into a file, or use a public Greenhouse job URL)
 python -m hcm.cli parse --file jd.txt --title "Senior Backend Engineer"
 python -m hcm.cli parse --url https://boards.greenhouse.io/<board>/jobs/<id>
+python -m hcm.cli parse --url https://jobs.lever.co/<site>/<posting-id>
 
 # Generate search queries and a source checklist (does not search anything)
 python -m hcm.cli search --file jd.txt --company "Acme Robotics" --domain acme.com
@@ -94,7 +95,7 @@ The hosted app serves only the fictional sample data and does not expose LLM mod
 
 - Public information only. No LinkedIn scraping, login or browser automation, and no automation against any site whose terms forbid it.
 - Search helper generates strings only; a human runs them and reads results.
-- JD fetching is limited to Greenhouse's documented public JSON endpoint. Otherwise paste the text.
+- JD fetching is limited to the documented public JSON endpoints of Greenhouse and Lever (published postings only). Otherwise paste the text.
 - Personal emails and phone numbers are never stored; the verifier flags them as errors.
 - A contact is a professional role at a company, not a target for harassment. Names are logged only to support legitimate, professional outreach.
 - Predicted titles are heuristics, not facts. Nothing is "Verified" without 2+ independent sources.
@@ -118,4 +119,4 @@ Fill from the real tracker (the committed sample is fictional and not a result):
 
 - Rule-based parser favours explicit text; heuristic predictions are one-to-two-levels-up guesses.
 - Independence of sources is approximated by registrable domain.
-- Lever's public API is not implemented (docs and terms not yet confirmed).
+- Lever and Greenhouse fetchers read one posting per call from their public JSON APIs; no bulk crawling is implemented.

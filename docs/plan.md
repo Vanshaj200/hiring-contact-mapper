@@ -4,7 +4,7 @@
 |---|---|
 | Interface | CLI + web dashboard (FastAPI API + static page). Not Streamlit (sleeps on free tier). |
 | Storage | `data/tracker.csv` is source of truth; optional Google Sheets push/pull via service-account creds from env (never committed). |
-| JD input | Paste text/file; optional fetch from Greenhouse public Job Board JSON only. Lever deferred until official docs/terms confirmed. |
+| JD input | Paste text/file; optional single-posting fetch from Greenhouse or Lever public JSON APIs only. |
 | Parser | Rule-based default. Optional LLM via provider abstraction: Anthropic, Groq, NVIDIA NIM, DeepSeek, Ollama. Env-var keys, opt-in flag, public JD text only. |
 | Deploy | Vercel Hobby (free). Serves fictional sample data only. |
 
