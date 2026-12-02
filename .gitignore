@@ -7,3 +7,5 @@ credentials*.json
 .vercel
 .pytest_cache/
 .ruff_cache/
+reports/*
+!reports/.gitkeep

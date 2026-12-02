@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Hiring Contact Mapper</title>
+<style>
+:root{--bg:#fff;--fg:#1a1a1a;--mut:#666;--bd:#ddd;--ac:#2255cc}
+@media(prefers-color-scheme:dark){:root{--bg:#111;--fg:#eee;--mut:#999;--bd:#333;--ac:#7aa2ff}}
+body{margin:0;padding:16px;font:15px/1.5 system-ui,sans-serif;background:var(--bg);color:var(--fg);max-width:960px;margin-inline:auto}
+h1{font-size:1.4rem}h2{font-size:1.1rem;margin-top:2rem}
+.cards{display:flex;gap:8px;flex-wrap:wrap}.card{border:1px solid var(--bd);padding:8px 12px;border-radius:6px}
+.card b{display:block;font-size:1.3rem}
+table{border-collapse:collapse;width:100%;display:block;overflow-x:auto}td,th{border:1px solid var(--bd);padding:4px 8px;text-align:left;font-size:13px}
+textarea,input{width:100%;box-sizing:border-box;background:var(--bg);color:var(--fg);border:1px solid var(--bd);padding:6px;font:inherit}
+button{background:var(--ac);color:#fff;border:0;padding:8px 14px;border-radius:6px;margin-top:8px;cursor:pointer}
+code{word-break:break-all}.note{color:var(--mut);font-size:13px}
+</style></head><body>
+<h1>Hiring Contact Mapper</h1>
+<p class="note">Demo with fictional sample data. Queries are generated for you to run by hand; nothing is searched or scraped. Public information only.</p>
+<h2>Tracker summary</h2><div class="cards" id="cards"></div><div id="issues" class="note"></div>
+<h2>Tracker</h2><table id="tbl"></table>
+<h2>Parse a job description</h2>
+<input id="title" placeholder="Role title"><input id="company" placeholder="Company (for search queries)"><input id="domain" placeholder="Company domain, e.g. example.com">
+<textarea id="jd" rows="8" placeholder="Paste public JD text"></textarea><button id="go">Analyse</button>
+<div id="out"></div>
+<script>
+const esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+fetch("/api/summary").then(r=>r.json()).then(d=>{const s=d.summary;
+ cards.innerHTML=[["Rows",s.total],["Verified",s.verified],["Rejected leads",s.rejected_leads],["Possible dupes",s.duplicates],["Errors",s.errors]].map(([k,v])=>`<div class="card">${k}<b>${esc(v)}</b></div>`).join("");
+ issues.textContent=d.duplicates.map(x=>`Possible duplicate: ${x.a} ~ ${x.b} (${x.score})`).join(" | ")});
+fetch("/api/tracker").then(r=>r.json()).then(rows=>{const c=["posting_id","company","role_title","contact_name","contact_role","contact_type","confidence","status"];
+ tbl.innerHTML="<tr>"+c.map(x=>`<th>${x}</th>`).join("")+"</tr>"+rows.map(r=>"<tr>"+c.map(x=>`<td>${esc(r[x])}</td>`).join("")+"</tr>").join("")});
+go.onclick=async()=>{const r=await fetch("/api/parse",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({text:jd.value,title:title.value,company:company.value,domain:domain.value})});
+ const d=await r.json();const s=d.signals;
+ out.innerHTML=`<h3>Predicted: ${esc(s.predicted_manager_title)} (${esc(s.confidence)})</h3><ul>${s.reasoning.map(x=>`<li>${esc(x)}</li>`).join("")}</ul>`+
+ (d.search?`<h3>Queries (run manually)</h3><ul>${d.search.queries.map(q=>`<li><b>${esc(q.purpose)}</b><br><code>${esc(q.query)}</code></li>`).join("")}</ul><h3>Checklist</h3><ul>${d.search.checklist.map(x=>`<li>${esc(x)}</li>`).join("")}</ul>`:"")};
+</script></body></html>
