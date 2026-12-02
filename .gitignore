@@ -1,0 +1,9 @@
+__pycache__/
+*.pyc
+.venv/
+.env
+*.json.key
+credentials*.json
+.vercel
+.pytest_cache/
+.ruff_cache/
