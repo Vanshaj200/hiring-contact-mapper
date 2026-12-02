@@ -1,4 +1,3 @@
 {
-  "rewrites": [{ "source": "/api/(.*)", "destination": "/api/index" }],
-  "functions": { "api/index.py": { "includeFiles": "{data/**,hcm/**}" } }
+  "functions": { "api/index.py": { "includeFiles": "{data/**,hcm/**,public/**}" } }
 }

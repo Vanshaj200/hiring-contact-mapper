@@ -18,3 +18,8 @@ def test_parse_endpoint_returns_queries():
     d = r.json()
     assert d["signals"]["predicted_manager_title"] == "Head of Data"
     assert d["search"]["queries"]
+
+
+def test_home_serves_dashboard():
+    r = c.get("/")
+    assert r.status_code == 200 and "Hiring Contact Mapper" in r.text

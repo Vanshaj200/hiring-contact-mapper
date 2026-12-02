@@ -1,3 +1,12 @@
+[project]
+name = "hiring-contact-mapper"
+version = "0.1.0"
+requires-python = ">=3.11"
+dependencies = ["rapidfuzz>=3.0", "fastapi>=0.110"]
+
+[tool.setuptools]
+packages = ["hcm"]
+
 [tool.ruff]
 line-length = 100
 [tool.ruff.lint]
