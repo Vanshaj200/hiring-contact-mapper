@@ -117,6 +117,8 @@ Fill from the real tracker (the committed sample is fictional and not a result):
 
 ## Limitations
 
+- The parser handles English JDs only. It was exercised on ten varied fictional JDs; real postings will contain phrasings it misses, so treat predictions as leads.
+- Duplicate detection flags near-matches such as "John Smith" / "John Smyth" for review; it does not merge anything.
 - Rule-based parser favours explicit text; heuristic predictions are one-to-two-levels-up guesses.
 - Independence of sources is approximated by registrable domain.
 - Lever and Greenhouse fetchers read one posting per call from their public JSON APIs; no bulk crawling is implemented.

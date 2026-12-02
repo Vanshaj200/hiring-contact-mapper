@@ -114,3 +114,18 @@ def test_sample_tracker_is_clean():
     s, _, dups = v.analyse(rows)
     assert s.errors == 0
     assert dups  # sample intentionally contains a duplicate pair
+
+
+def test_compound_surname_flagged_but_different_people_not():
+    base = row()
+    a = row(posting_id="A", contact_name="Maria Garcia")
+    b = row(posting_id="B", contact_name="Maria Garcia-Lopez")
+    c = row(posting_id="C", contact_name="Sam Kim")
+    d = row(posting_id="D", contact_name="Sam Park")
+    pairs = {(x, y) for x, y, _ in v.find_duplicates([a, b, c, d])}
+    assert pairs == {("A", "B")}
+    assert base["contact_name"] == "Jane Doe"
+
+
+def test_short_phone_number_rejected():
+    assert any("phone" in m for m in msgs(row(notes="call 555-1234")))

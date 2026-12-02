@@ -36,7 +36,7 @@ CONFIDENCES = {"high", "medium", "low"}
 DUP_THRESHOLD = 90
 
 EMAIL_RE = re.compile(r"[\w.+-]+@[\w-]+\.[\w.-]+")
-PHONE_RE = re.compile(r"(?<!\d)(?:\+?\d[\d\s().-]{8,}\d)(?!\d)")
+PHONE_RE = re.compile(r"(?<!\d)(?:\+?\d[\d\s().-]{8,}\d|\d{3}[-. ]\d{4})(?!\d)")
 TITLES_RE = re.compile(r"\b(dr|mr|mrs|ms|prof|phd|mba)\b\.?", re.I)
 
 
@@ -176,7 +176,15 @@ def find_duplicates(
             (ida, ca, na), (idb, cb, nb) = prepared[i], prepared[j]
             if not na or not nb or fuzz.ratio(ca, cb) < 90:
                 continue
+            ta, tb = na.replace("-", " ").split(), nb.replace("-", " ").split()
             score = max(fuzz.ratio(na, nb), fuzz.token_sort_ratio(na, nb))
+            if (
+                len(ta) >= 2
+                and len(tb) >= 2
+                and ta[0] == tb[0]
+                and (set(ta) <= set(tb) or set(tb) <= set(ta))
+            ):
+                score = max(score, 95.0)  # same first name, one surname set contains the other
             if score >= threshold:
                 out.append((ida, idb, round(score, 1)))
     return out
